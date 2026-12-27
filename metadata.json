@@ -1,0 +1,6 @@
+{
+  "name": "Turbi",
+  "description": "Turbi Atualizado 0.4 — Assistente IA em esfera azul com voz, criação de vídeo, música, jogos e apps, planos, troca de códigos e documento original completo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

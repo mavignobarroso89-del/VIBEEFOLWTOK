@@ -1,0 +1,175 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.personality is string && data.personality.size() >= 1 && data.personality.size() <= 60 &&
+        data.preferredExportFormat is string && data.preferredExportFormat.size() >= 1 && data.preferredExportFormat.size() <= 40 &&
+        data.safeKidsMode is bool &&
+        data.activePlan is string && data.activePlan.size() >= 1 && data.activePlan.size() <= 40 &&
+        data.creditBalance is int && data.creditBalance >= 0 && data.creditBalance <= 1000000 &&
+        data.apkBoostDays is int && data.apkBoostDays >= 0 && data.apkBoostDays <= 365 &&
+        data.exchangesThisMonth is int && data.exchangesThisMonth >= 0 && data.exchangesThisMonth <= 2 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidIdeaNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.content is string && data.content.size() <= 4000 &&
+        data.category in ['ideia', 'agenda', 'habito', 'estudo', 'gasto', 'dia', 'familia', 'cardapio', 'estoque'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTurbiProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.projectType in ['video', 'musica', 'jogo', 'app', 'canal', 'roteiro', 'arquivo'] &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 60 &&
+        data.subtitleEnabled is bool &&
+        data.subtitleLanguage is string && data.subtitleLanguage.size() <= 60 &&
+        data.aspectRatio in ['vertical', 'horizontal', 'quadrado'] &&
+        data.cameraStyle is string && data.cameraStyle.size() <= 80 &&
+        data.sceneStyle is string && data.sceneStyle.size() <= 120 &&
+        data.shareCode is string && data.shareCode.matches('^[A-Z0-9]{6}$') &&
+        data.status in ['rascunho', 'previa', 'pronto', 'publicavel'] &&
+        data.summary is string && data.summary.size() <= 8000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFixedCharacter(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.faceDescription is string && data.faceDescription.size() <= 500 &&
+        data.outfitDescription is string && data.outfitDescription.size() <= 500 &&
+        data.voiceDescription is string && data.voiceDescription.size() <= 500 &&
+        data.voiceGender in ['masculina', 'feminina', 'neutra'] &&
+        data.speechStyle is string && data.speechStyle.size() <= 300 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 60 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCodeExchangeLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.code is string && data.code.matches('^[A-Z0-9]{6}$') &&
+        data.rewardLabel is string && data.rewardLabel.size() >= 1 && data.rewardLabel.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'personality', 'preferredExportFormat', 'safeKidsMode', 'activePlan', 'creditBalance', 'apkBoostDays', 'exchangesThisMonth', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'personality', 'preferredExportFormat', 'safeKidsMode', 'activePlan', 'creditBalance', 'apkBoostDays', 'exchangesThisMonth', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'personality', 'preferredExportFormat', 'safeKidsMode', 'activePlan', 'creditBalance', 'apkBoostDays', 'exchangesThisMonth', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /ideas/{ideaId} {
+        allow get: if isOwner(userId) && isValidId(ideaId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(ideaId) &&
+          incoming().keys().hasAll(['userId', 'title', 'content', 'category', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'content', 'category', 'createdAt', 'updatedAt']) &&
+          isValidIdeaNote(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(ideaId) &&
+          isValidIdeaNote(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(ideaId);
+      }
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(projectId) &&
+          incoming().keys().hasAll(['userId', 'title', 'projectType', 'language', 'subtitleEnabled', 'subtitleLanguage', 'aspectRatio', 'cameraStyle', 'sceneStyle', 'shareCode', 'status', 'summary', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'projectType', 'language', 'subtitleEnabled', 'subtitleLanguage', 'aspectRatio', 'cameraStyle', 'sceneStyle', 'shareCode', 'status', 'summary', 'createdAt', 'updatedAt']) &&
+          isValidTurbiProject(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(projectId) &&
+          isValidTurbiProject(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().shareCode == existing().shareCode &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'language', 'subtitleEnabled', 'subtitleLanguage', 'aspectRatio', 'cameraStyle', 'sceneStyle', 'status', 'summary', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      match /characters/{characterId} {
+        allow get: if isOwner(userId) && isValidId(characterId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(characterId) &&
+          incoming().keys().hasAll(['userId', 'name', 'faceDescription', 'outfitDescription', 'voiceDescription', 'voiceGender', 'speechStyle', 'language', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'faceDescription', 'outfitDescription', 'voiceDescription', 'voiceGender', 'speechStyle', 'language', 'createdAt', 'updatedAt']) &&
+          isValidFixedCharacter(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(characterId) &&
+          isValidFixedCharacter(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'faceDescription', 'outfitDescription', 'voiceDescription', 'voiceGender', 'speechStyle', 'language', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(characterId);
+      }
+
+      match /exchanges/{exchangeId} {
+        allow get: if isOwner(userId) && isValidId(exchangeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(exchangeId) &&
+          incoming().keys().hasAll(['userId', 'code', 'rewardLabel', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'code', 'rewardLabel', 'createdAt']) &&
+          isValidCodeExchangeLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

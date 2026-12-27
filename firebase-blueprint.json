@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Turbi 0.4 user preferences, personality, credits, and safety settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User name used by Turbi" },
+        "personality": { "type": "string", "description": "Selected Turbi personality" },
+        "preferredExportFormat": { "type": "string", "description": "Preferred export format (PDF, Word, planilha, etc.)" },
+        "safeKidsMode": { "type": "boolean", "description": "Kids safe mode toggle" },
+        "activePlan": { "type": "string", "description": "Active Turbi plan name" },
+        "creditBalance": { "type": "integer", "description": "Visible credit balance" },
+        "apkBoostDays": { "type": "integer", "description": "Extra APK mode days earned from 6-digit code exchanges" },
+        "exchangesThisMonth": { "type": "integer", "description": "Number of code exchanges used this month (max 2)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "personality", "preferredExportFormat", "safeKidsMode", "activePlan", "creditBalance", "apkBoostDays", "exchangesThisMonth", "createdAt", "updatedAt"]
+    },
+    "IdeaNote": {
+      "title": "IdeaNote",
+      "description": "Idea vault entries, daily notes, habits, agenda items, study notes, expenses, and menus.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Short note title" },
+        "content": { "type": "string", "description": "Full note content" },
+        "category": { "type": "string", "enum": ["ideia", "agenda", "habito", "estudo", "gasto", "dia", "familia", "cardapio", "estoque"], "description": "Category" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "content", "category", "createdAt", "updatedAt"]
+    },
+    "TurbiProject": {
+      "title": "TurbiProject",
+      "description": "Saved video, music, game, app, channel, or script projects in the Turbi Library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Project title" },
+        "projectType": { "type": "string", "enum": ["video", "musica", "jogo", "app", "canal", "roteiro", "arquivo"], "description": "Type of project" },
+        "language": { "type": "string", "description": "Spoken/content language" },
+        "subtitleEnabled": { "type": "boolean", "description": "Whether subtitles were requested" },
+        "subtitleLanguage": { "type": "string", "description": "Subtitle language when enabled" },
+        "aspectRatio": { "type": "string", "enum": ["vertical", "horizontal", "quadrado"], "description": "Output aspect ratio" },
+        "cameraStyle": { "type": "string", "description": "Camera style choice" },
+        "sceneStyle": { "type": "string", "description": "Scene and lighting choice" },
+        "shareCode": { "type": "string", "description": "6-digit code for code exchange" },
+        "status": { "type": "string", "enum": ["rascunho", "previa", "pronto", "publicavel"], "description": "Workflow status" },
+        "summary": { "type": "string", "description": "Generated script, config, or AI summary" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "projectType", "language", "subtitleEnabled", "subtitleLanguage", "aspectRatio", "cameraStyle", "sceneStyle", "shareCode", "status", "summary", "createdAt", "updatedAt"]
+    },
+    "FixedCharacter": {
+      "title": "FixedCharacter",
+      "description": "Saved fixed characters (face, outfit, voice, and speech style) reused across videos.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "name": { "type": "string", "description": "Character name" },
+        "faceDescription": { "type": "string", "description": "Face appearance description" },
+        "outfitDescription": { "type": "string", "description": "Outfit description" },
+        "voiceDescription": { "type": "string", "description": "Voice timbre description (original/licensed only)" },
+        "voiceGender": { "type": "string", "enum": ["masculina", "feminina", "neutra"], "description": "Voice category" },
+        "speechStyle": { "type": "string", "description": "Speech rhythm and personality" },
+        "language": { "type": "string", "description": "Default spoken language" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "faceDescription", "outfitDescription", "voiceDescription", "voiceGender", "speechStyle", "language", "createdAt", "updatedAt"]
+    },
+    "CodeExchangeLog": {
+      "title": "CodeExchangeLog",
+      "description": "Log of 6-digit project code redemptions by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "code": { "type": "string", "description": "6-digit alphanumeric code exchanged" },
+        "rewardLabel": { "type": "string", "description": "Reward granted (Modo APK por 3 dias)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "code", "rewardLabel", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "User profile, plan, credit balance, and Turbi preferences."
+    },
+    "/users/{userId}/ideas/{ideaId}": {
+      "schema": { "$ref": "IdeaNote" },
+      "description": "Cofre de ideias, agenda, hábitos, estudos, gastos e nota ao dia."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "TurbiProject" },
+      "description": "Biblioteca de vídeos, músicas, jogos, apps, canais e roteiros."
+    },
+    "/users/{userId}/characters/{characterId}": {
+      "schema": { "$ref": "FixedCharacter" },
+      "description": "Personagens fixos guardados para qualquer vídeo novo."
+    },
+    "/users/{userId}/exchanges/{exchangeId}": {
+      "schema": { "$ref": "CodeExchangeLog" },
+      "description": "Histórico de trocas de códigos de 6 dígitos (limite mensal)."
+    }
+  }
+}
